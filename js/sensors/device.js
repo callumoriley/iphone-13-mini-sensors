@@ -3,6 +3,7 @@ import { createCard, KV } from '../ui.js';
 export function createDevice() {
   const card = createCard({
     id: 'device',
+    tab: 'Info',
     title: 'Device & browser',
     subtitle: 'Navigator, Intl, WebGL, Web Audio, Storage',
   });

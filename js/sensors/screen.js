@@ -22,6 +22,7 @@ function mq(feature, values) {
 export function createScreen() {
   const card = createCard({
     id: 'screen',
+    tab: 'Info',
     title: 'Display & viewport',
     subtitle: 'Screen, Screen Orientation, Visual Viewport, media queries',
   });

@@ -4,20 +4,25 @@ A single static page that reads every sensor Safari on iOS lets a web page read,
 
 ## What it reads
 
-| Card | Source | Data |
+| Tab | Source | Data |
 | --- | --- | --- |
 | Motion | `DeviceMotionEvent` | Acceleration with and without gravity (m/s²), rotation rate (°/s), event interval, sample rate, peak g |
-| Orientation & compass | `DeviceOrientationEvent` | α/β/γ Euler angles, `webkitCompassHeading` and its accuracy, tilt from flat; compass dial and bubble level |
-| Location | Geolocation API | Latitude/longitude, horizontal and altitude accuracy, altitude, speed, course, fix age; live track plot |
-| Microphone | `getUserMedia` + Web Audio | RMS and peak level (dBFS), dominant frequency and note, spectrum |
-| Camera | `getUserMedia` video | Preview for every camera (wide, ultra-wide, front), brightness and mean colour from frames, torch and zoom when the track supports them, track settings and capabilities |
-| Touchscreen | Touch / Pointer events | Every contact: position, radius, rotation, force, touch type; max simultaneous touches |
-| Display & viewport | Screen, Screen Orientation, Visual Viewport, media queries | Resolution, DPR, orientation, safe-area insets, colour gamut (P3), HDR, dark mode, reduced motion, refresh rate |
-| Device & browser | Navigator, Intl, WebGL, Web Audio, Storage | Time zone, locale, GPU, audio output rate, storage quota, online/visibility state |
-| Game controller | Gamepad API | Axes and buttons of a paired Bluetooth controller |
-| API availability | Feature checks | Which sensor APIs this browser exposes and which it doesn't |
+| Compass | `DeviceOrientationEvent` | α/β/γ Euler angles, `webkitCompassHeading` and its accuracy, tilt from flat; compass dial and bubble level |
+| GPS | Geolocation API | Latitude/longitude, horizontal and altitude accuracy, altitude, speed, course, fix age; live track plot |
+| Mic | `getUserMedia` + Web Audio | RMS and peak level (dBFS), dominant frequency and note, spectrum |
+| Camera | `getUserMedia` video | Preview for every camera (wide, ultra-wide, front), lux estimate, brightness and mean colour from frames, torch and zoom when the track supports them, track settings and capabilities |
+| Touch | Touch / Pointer events | Every contact: position, radius, rotation, force, touch type; max simultaneous touches |
+| Info | Screen, Visual Viewport, media queries, Navigator, WebGL, Gamepad, feature checks | Display (resolution, P3, HDR, safe areas, refresh rate), device and browser details, game controller input, and which sensor APIs this browser exposes |
 
-Some sensors are in the phone but Safari doesn't expose them, so no web page can read them: battery, ambient light sensor, proximity, barometer, raw magnetometer, network type and NFC. The API availability card shows these as ✗. The camera card estimates brightness from camera frames as a stand-in for the light sensor.
+Some sensors are in the phone but Safari doesn't expose them, so no web page can read them: battery, ambient light sensor, proximity, barometer, raw magnetometer, network type and NFC. The API availability card shows these as ✗.
+
+### Lux
+
+iOS has no public API for the ambient light sensor, for web pages or for App Store apps; that's why iPhone lux-meter apps use the camera. The Camera tab estimates lux from exposure maths (shutter time, ISO, aperture and frame brightness), but only if Safari reports the track's `exposureTime` and `iso`. If it doesn't, the row reads "unavailable" and you get relative brightness only, because auto-exposure normalises frames. Open **Track settings & capabilities** to see what your Safari version reports.
+
+### Why tabs
+
+iOS pauses motion and orientation events while a page is scrolling, so each sensor gets a tab that fits the screen and the page never scrolls. Every enabled sensor keeps sampling, and recording, whichever tab is showing. The Info tab does scroll, so avoid scrolling it mid-recording.
 
 ## Using it
 

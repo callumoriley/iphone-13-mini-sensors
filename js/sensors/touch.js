@@ -1,4 +1,4 @@
-import { createCard, KV, h, fitCanvas } from '../ui.js';
+import { createCard, KV, h, fitCanvas, plot } from '../ui.js';
 import { record } from '../recorder.js';
 import { COLORS } from '../chart.js';
 
@@ -7,11 +7,13 @@ export function createTouch() {
     id: 'touch',
     title: 'Touchscreen',
     subtitle: 'Touch events · contact position, radius, force, type',
+    tab: 'Touch',
+    grow: true,
   });
   card.setState('info');
 
   const pad = h('canvas', { class: 'touchpad' });
-  card.body.append(pad);
+  card.body.append(plot(pad, 160, 'touch'));
   const kv = new KV(card.body);
   const pre = h('pre', { class: 'mono' }, 'Touch the pad above with one or more fingers.');
   card.body.append(pre, h('p', { class: 'note' }, 'The iPhone 13 mini has no 3D Touch, so force is normally 0. Radius is the estimated contact size in CSS pixels.'));

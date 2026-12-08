@@ -25,26 +25,77 @@ const BADGE_TEXT = {
   info: 'info',
 };
 
-/** Creates a card in <main id="cards"> and returns handles to its parts. */
-export function createCard({ id, title, subtitle, action }) {
+// ---------- tabs ----------
+// Each tab is a screen-sized panel. The page itself never scrolls, because iOS
+// pauses motion/orientation events while a scroll is in progress.
+
+const tabs = new Map();
+
+function getTab(label) {
+  const id = label.toLowerCase();
+  let t = tabs.get(id);
+  if (t) return t;
+  const dot = h('span', { class: 'dot' });
+  const button = h('button', {
+    class: 'tab', role: 'tab', id: `tab-${id}`, 'aria-controls': `panel-${id}`, 'aria-selected': 'false',
+  }, dot, label);
+  const panel = h('div', { class: 'panel', id: `panel-${id}`, role: 'tabpanel', 'aria-labelledby': `tab-${id}`, hidden: true });
+  t = { id, button, panel, dot, cards: [] };
+  button.addEventListener('click', () => showTab(id));
+  document.getElementById('tabs').append(button);
+  document.getElementById('cards').append(panel);
+  tabs.set(id, t);
+  return t;
+}
+
+export function showTab(id) {
+  if (!tabs.has(id)) id = tabs.keys().next().value;
+  for (const t of tabs.values()) {
+    const on = t.id === id;
+    t.panel.hidden = !on;
+    t.button.classList.toggle('active', on);
+    t.button.setAttribute('aria-selected', String(on));
+  }
+  history.replaceState(null, '', `#${id}`);
+}
+
+function refreshDot(t) {
+  const states = t.cards.filter((c) => c.hasDot).map((c) => c.state);
+  const s = states.includes('live') ? 'live'
+    : states.some((x) => x === 'denied' || x === 'error') ? 'bad'
+      : states.includes('waiting') ? 'waiting' : '';
+  t.dot.className = `dot ${s}`;
+}
+
+/**
+ * Creates a card inside the panel for `tab` and returns handles to its parts.
+ * `grow` cards stretch to fill the panel so their charts use the spare height.
+ */
+export function createCard({ id, title, subtitle, action, tab, grow = false }) {
   const badge = h('span', { class: 'badge' }, BADGE_TEXT.off);
   const button = action ? h('button', { class: 'btn small primary' }, action) : null;
   const head = h('div', { class: 'card-head' }, h('h2', {}, title), badge, button);
   const sub = subtitle ? h('p', { class: 'card-sub' }, subtitle) : null;
   const msg = h('p', { class: 'card-msg', hidden: true });
   const body = h('div', { class: 'card-body' });
-  const section = h('section', { class: 'card', id: `card-${id}` }, head, sub, msg, body);
-  document.getElementById('cards').append(section);
+  const section = h('section', { class: `card${grow ? ' grow' : ''}`, id: `card-${id}` }, head, sub, msg, body);
+  const t = getTab(tab || title);
+  t.panel.append(section);
 
-  return {
+  const card = {
     section,
     body,
     button,
     state: 'off',
+    hasDot: !!action || id === 'gamepad',
+    get visible() {
+      return !t.panel.hidden;
+    },
     setState(state) {
       this.state = state;
       badge.className = `badge ${state}`;
       badge.textContent = BADGE_TEXT[state] ?? state;
+      refreshDot(t);
     },
     message(text, kind = '') {
       msg.hidden = !text;
@@ -52,6 +103,16 @@ export function createCard({ id, title, subtitle, action }) {
       msg.className = `card-msg ${kind}`;
     },
   };
+  t.cards.push(card);
+  return card;
+}
+
+/**
+ * Wraps a canvas or video in a box that flexes to the free height. The child is
+ * absolutely positioned so its intrinsic size never feeds back into the layout.
+ */
+export function plot(child, minHeight = 80, cls = '') {
+  return h('div', { class: `plot ${cls}`, style: `min-height:${minHeight}px` }, child);
 }
 
 /** Formats a value for display. Numbers use a fixed number of digits so columns don't jitter. */

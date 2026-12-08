@@ -9,6 +9,7 @@ import { createDevice } from './sensors/device.js';
 import { createGamepad } from './sensors/gamepad.js';
 import { createSupport } from './sensors/support.js';
 import * as recorder from './recorder.js';
+import { showTab } from './ui.js';
 
 const motion = createMotion();
 const orientation = createOrientation();
@@ -19,8 +20,14 @@ const modules = [
   motion, orientation, geo, mic, camera,
   createTouch(), createScreen(), createDevice(), createGamepad(), createSupport(),
 ];
+showTab(location.hash.slice(1));
 
+// The intro line only matters until the first sensor is enabled; then give the room to the panels.
 const status = document.getElementById('status');
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#enable-all, .card-head .btn.primary') && !status.classList.contains('warn')) status.hidden = true;
+});
+
 if (!window.isSecureContext) {
   status.textContent = 'This page is not served over HTTPS, so Safari will block motion, location, camera and microphone. Open it from GitHub Pages (https://…).';
   status.classList.add('warn');
@@ -35,7 +42,6 @@ enableAllBtn.addEventListener('click', () => {
   const pOrient = orientation.enable();
   mic.prime();
   enableAllBtn.disabled = true;
-  if (!status.classList.contains('warn')) status.hidden = true;
   (async () => {
     await Promise.allSettled([pMotion, pOrient]);
     await geo.enable();

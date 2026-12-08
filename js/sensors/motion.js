@@ -11,15 +11,17 @@ export function createMotion() {
     title: 'Motion',
     subtitle: 'Accelerometer + gyroscope · DeviceMotionEvent',
     action: 'Enable',
+    tab: 'Motion',
+    grow: true,
   });
 
   const kv = new KV(card.body);
   const grav = new LineChart(card.body, {
-    title: 'Acceleration including gravity (m/s²)',
+    title: 'Accel. incl. gravity (m/s²)',
     series: ['x', 'y', 'z'], min: -10, max: 10, symmetric: true,
   });
   const lin = new LineChart(card.body, {
-    title: 'Linear acceleration, gravity removed (m/s²)',
+    title: 'Linear accel. (m/s²)',
     series: ['x', 'y', 'z'], min: -1, max: 1, symmetric: true,
   });
   const rot = new LineChart(card.body, {
@@ -34,7 +36,7 @@ export function createMotion() {
   let peakG = 0;
   const stamps = [];
 
-  kv.setAll([['Sample rate', null], ['Events', 0], ['Event interval', null],
+  kv.setAll([['Sample rate', null], ['Event interval', null],
     ['|a| incl. gravity', null], ['|a| linear', null], ['Peak |a|', null], ['|ω| rotation', null]]);
 
   function onMotion(e) {
@@ -106,7 +108,6 @@ export function createMotion() {
     const aMag = Math.hypot(last.ax ?? NaN, last.ay ?? NaN, last.az ?? NaN);
     kv.setAll([
       ['Sample rate', stamps.length, 0, 'Hz'],
-      ['Events', count],
       ['Event interval', last.interval, 4],
       ['|a| incl. gravity', gMag, 3, `m/s² (${(gMag / G).toFixed(3)} g)`],
       ['|a| linear', aMag, 3, 'm/s²'],

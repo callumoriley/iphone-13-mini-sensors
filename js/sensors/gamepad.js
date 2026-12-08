@@ -6,6 +6,7 @@ export function createGamepad() {
     id: 'gamepad',
     title: 'Game controller',
     subtitle: 'Gamepad API · Bluetooth controllers paired with the phone',
+    tab: 'Info',
   });
   const pre = h('pre', { class: 'mono' }, 'Pair a controller in Settings → Bluetooth, then press any button.');
   card.body.append(pre);

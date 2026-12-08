@@ -1,4 +1,4 @@
-import { createCard, KV, h, fitCanvas } from '../ui.js';
+import { createCard, KV, h, fitCanvas, plot } from '../ui.js';
 import { LineChart } from '../chart.js';
 import { record } from '../recorder.js';
 import { describeMediaError } from '../permissions.js';
@@ -9,6 +9,8 @@ export function createMicrophone() {
     title: 'Microphone',
     subtitle: 'getUserMedia audio · Web Audio analyser',
     action: 'Enable',
+    tab: 'Mic',
+    grow: true,
   });
 
   const stopBtn = h('button', { class: 'btn small', hidden: true }, 'Stop');
@@ -19,7 +21,7 @@ export function createMicrophone() {
     title: 'Level (dBFS)', series: ['RMS', 'peak'], min: -80, max: 0, digits: 1, colors: ['#51cf66', '#ff6b6b'],
   });
   const spectrum = h('canvas', { class: 'spectrum' });
-  card.body.append(h('div', { class: 'chart-wrap' }, h('div', { class: 'chart-title' }, 'Spectrum (log frequency, dBFS)'), spectrum));
+  card.body.append(h('div', { class: 'chart-wrap grow' }, h('div', { class: 'chart-title' }, 'Spectrum (log frequency, dBFS)'), plot(spectrum, 70)));
   card.body.append(h('p', { class: 'note' }, 'Levels are relative to digital full scale (dBFS), not calibrated sound pressure. Echo cancellation, noise suppression and auto-gain are requested off.'));
 
   const AC = window.AudioContext || window.webkitAudioContext;

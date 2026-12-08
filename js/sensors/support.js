@@ -44,6 +44,7 @@ const CHECKS = [
 export function createSupport() {
   const card = createCard({
     id: 'support',
+    tab: 'Info',
     title: 'API availability',
     subtitle: 'What this browser exposes. A ✗ means there is nothing for a web page to read, whatever hardware the phone has.',
   });
@@ -57,6 +58,7 @@ export function createSupport() {
     if (ok) yes++;
     grid.append(h('div', { class: ok ? 'y' : 'n' }, h('span', {}, ok ? '✓' : '✗'), h('span', {}, label)));
   }
-  card.body.append(h('p', { class: 'note' }, `${yes} of ${CHECKS.length} available.`), grid);
+  card.body.append(h('p', { class: 'note' }, `${yes} of ${CHECKS.length} available.`), grid,
+    h('p', { class: 'note' }, 'Everything runs in your browser. Nothing is uploaded; recordings are saved only to your device.'));
   return {};
 }

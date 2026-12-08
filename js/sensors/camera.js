@@ -1,4 +1,4 @@
-import { createCard, KV, h } from '../ui.js';
+import { createCard, KV, h, plot } from '../ui.js';
 import { LineChart } from '../chart.js';
 import { record } from '../recorder.js';
 import { describeMediaError } from '../permissions.js';
@@ -6,9 +6,11 @@ import { describeMediaError } from '../permissions.js';
 export function createCamera() {
   const card = createCard({
     id: 'camera',
-    title: 'Camera',
+    title: 'Camera & light',
     subtitle: 'getUserMedia video · scene brightness from the image sensor',
     action: 'Enable',
+    tab: 'Camera',
+    grow: true,
   });
 
   const select = h('select', { class: 'btn small', 'aria-label': 'Camera' });
@@ -17,21 +19,24 @@ export function createCamera() {
   const zoomLabel = h('label', { hidden: true }, 'Zoom', zoom);
   const stopBtn = h('button', { class: 'btn small' }, 'Stop');
   const controls = h('div', { class: 'controls', hidden: true }, select, torchBtn, zoomLabel, stopBtn);
-  const video = h('video', { class: 'video', playsinline: true, muted: true, autoplay: true, hidden: true });
+  const video = h('video', { class: 'video', playsinline: true, muted: true, autoplay: true });
   video.muted = true;
-  card.body.append(controls, video);
+  const videoBox = plot(video, 110, 'video-box');
+  videoBox.hidden = true;
+  card.body.append(controls, videoBox);
 
   const kv = new KV(card.body);
   const chart = new LineChart(card.body, {
-    title: 'Mean brightness (0–255, after auto-exposure)', series: ['luma', 'R', 'G', 'B'],
+    title: 'Mean brightness (0–255)', series: ['luma', 'R', 'G', 'B'],
     min: 0, max: 255, length: 150, digits: 0, colors: ['#e8ecf1', '#ff6b6b', '#51cf66', '#4dabf7'],
   });
   const settingsPre = h('pre', { class: 'mono' });
   const capsPre = h('pre', { class: 'mono' });
   card.body.append(
-    h('details', {}, h('summary', {}, 'Track settings'), settingsPre),
-    h('details', {}, h('summary', {}, 'Track capabilities'), capsPre),
-    h('p', { class: 'note' }, 'Safari does not expose an ambient light sensor; brightness here comes from camera frames, so auto-exposure compresses it. Cover the lens or point at a lamp to see it move.'),
+    h('details', {}, h('summary', {}, 'Track settings & capabilities'),
+      h('div', { class: 'chart-title' }, 'Settings'), settingsPre,
+      h('div', { class: 'chart-title' }, 'Capabilities'), capsPre,
+      h('p', { class: 'note' }, 'iOS does not let web pages (or apps) read the ambient light sensor. Lux is estimated from the camera only if Safari reports exposure time and ISO; otherwise brightness is relative, because auto-exposure normalises it.')),
   );
 
   const sampler = document.createElement('canvas');
@@ -45,8 +50,8 @@ export function createCamera() {
   let stats = null;
   let starting = false;
 
-  kv.setAll([['Brightness', null], ['Mean colour', null], ['Resolution', null], ['Frame rate', null],
-    ['Facing', null], ['Camera', null]]);
+  kv.setAll([['Lux (estimate)', null], ['Brightness', null], ['Mean colour', null], ['Video', null],
+    ['Camera', null]]);
 
   async function start(deviceId) {
     stopTracks();
@@ -56,7 +61,7 @@ export function createCamera() {
     stream = await navigator.mediaDevices.getUserMedia({ video: video_, audio: false });
     track = stream.getVideoTracks()[0];
     video.srcObject = stream;
-    video.hidden = false;
+    videoBox.hidden = false;
     await video.play().catch(() => {});
     torchOn = false;
     setupCapabilities();
@@ -129,7 +134,7 @@ export function createCamera() {
 
   function stop() {
     stopTracks();
-    video.hidden = true;
+    videoBox.hidden = true;
     controls.hidden = true;
     card.button.hidden = false;
     stats = null;
@@ -160,6 +165,8 @@ export function createCamera() {
   });
 
   function frame(textTick) {
+    // Safari may pause a video that was hidden on another tab; restart it when seen again.
+    if (track && video.paused && card.visible) video.play().catch(() => {});
     if (textTick && track && video.readyState >= 2) {
       sctx.drawImage(video, 0, 0, sampler.width, sampler.height);
       const px = sctx.getImageData(0, 0, sampler.width, sampler.height).data;
@@ -169,20 +176,22 @@ export function createCamera() {
       r /= n; g /= n; b /= n;
       const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       const s = track.getSettings ? track.getSettings() : {};
-      stats = { luma, r, g, b, width: s.width ?? video.videoWidth, height: s.height ?? video.videoHeight,
+      const lux = estimateLux(s, luma, track.label);
+      stats = { luma, r, g, b, lux, width: s.width ?? video.videoWidth, height: s.height ?? video.videoHeight,
         frameRate: s.frameRate, facingMode: s.facingMode, label: track.label };
       chart.push([luma, r, g, b]);
-      record('camera', { luma, r, g, b });
+      record('camera', { luma, r, g, b, lux, exposureTime: s.exposureTime, iso: s.iso });
     }
     chart.draw(textTick);
     if (textTick && stats) {
       kv.setAll([
+        stats.lux != null
+          ? ['Lux (estimate)', stats.lux, stats.lux < 10 ? 1 : 0, 'lx']
+          : ['Lux (estimate)', 'unavailable: no exposure time / ISO'],
         ['Brightness', (stats.luma / 255) * 100, 1, '%'],
         ['Mean colour', `rgb(${Math.round(stats.r)}, ${Math.round(stats.g)}, ${Math.round(stats.b)})`],
-        ['Resolution', `${stats.width} × ${stats.height}`],
-        ['Frame rate', stats.frameRate, 0, 'fps'],
-        ['Facing', stats.facingMode ?? null],
-        ['Camera', stats.label],
+        ['Video', `${stats.width} × ${stats.height}${stats.frameRate ? ` @ ${Math.round(stats.frameRate)} fps` : ''}`],
+        ['Camera', stats.facingMode ? `${stats.label} (${stats.facingMode})` : stats.label],
       ]);
       const dd = kv.row('Mean colour');
       let sw = dd.querySelector('.swatch');
@@ -192,4 +201,31 @@ export function createCamera() {
   }
 
   return { enable, frame };
+}
+
+// iPhone 13 mini apertures; other cameras fall back to a typical phone value.
+function apertureFor(label = '') {
+  const l = label.toLowerCase();
+  if (l.includes('ultra')) return 2.4;
+  if (l.includes('front')) return 2.2;
+  if (l.includes('back')) return 1.6;
+  return 1.8;
+}
+
+/**
+ * Reflected-light exposure maths: EV100 from shutter, ISO and aperture, corrected by
+ * how far the frame's mean is from 18 % grey, then converted to illuminance with
+ * the incident-meter constant (E ≈ 2.5 · 2^EV100 lx). Only possible when the browser
+ * reports exposureTime (units of 100 µs per the Image Capture spec) and iso.
+ */
+function estimateLux(settings, luma, label) {
+  const t = settings.exposureTime;
+  const iso = settings.iso;
+  if (!(t > 0) || !(iso > 0)) return null;
+  const seconds = t * 1e-4;
+  const N = apertureFor(label);
+  const v = luma / 255;
+  const linear = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const ev100 = Math.log2((N * N) / seconds) - Math.log2(iso / 100) + Math.log2(Math.max(linear, 1e-4) / 0.18);
+  return 2.5 * 2 ** ev100;
 }

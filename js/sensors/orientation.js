@@ -11,6 +11,8 @@ export function createOrientation() {
     title: 'Orientation & compass',
     subtitle: 'DeviceOrientationEvent · gyro + accelerometer + magnetometer fusion',
     action: 'Enable',
+    tab: 'Compass',
+    grow: true,
   });
 
   const compass = h('canvas', { class: 'dial' });
@@ -87,8 +89,10 @@ export function createOrientation() {
 
   function frame(textTick) {
     chart.draw(textTick);
-    drawCompass(compass, last?.heading ?? null, last?.alpha ?? null);
-    drawLevel(level, last?.beta ?? null, last?.gamma ?? null);
+    if (card.visible) {
+      drawCompass(compass, last?.heading ?? null, last?.alpha ?? null);
+      drawLevel(level, last?.beta ?? null, last?.gamma ?? null);
+    }
     if (!textTick || !last) return;
     const tilt = last.beta != null && last.gamma != null
       ? Math.acos(Math.max(-1, Math.min(1, Math.cos(last.beta * DEG) * Math.cos(last.gamma * DEG)))) / DEG

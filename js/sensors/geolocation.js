@@ -1,4 +1,4 @@
-import { createCard, KV, h, fitCanvas, cardinal } from '../ui.js';
+import { createCard, KV, h, fitCanvas, cardinal, plot } from '../ui.js';
 import { record } from '../recorder.js';
 
 export function createGeolocation() {
@@ -7,6 +7,8 @@ export function createGeolocation() {
     title: 'Location',
     subtitle: 'Geolocation API · GPS / GNSS, Wi-Fi and cell positioning',
     action: 'Enable',
+    tab: 'GPS',
+    grow: true,
   });
 
   const kv = new KV(card.body);
@@ -14,7 +16,7 @@ export function createGeolocation() {
   const resetBtn = h('button', { class: 'btn small', hidden: true }, 'Reset track');
   card.body.append(h('div', { class: 'controls' }, mapLink, resetBtn));
   const track = h('canvas', { class: 'track' });
-  card.body.append(h('div', { class: 'chart-wrap' }, h('div', { class: 'chart-title' }, 'Track (relative to first fix, north up)'), track));
+  card.body.append(h('div', { class: 'chart-wrap grow' }, h('div', { class: 'chart-title' }, 'Track (relative to first fix, north up)'), plot(track, 120)));
 
   let watchId = null;
   let last = null;

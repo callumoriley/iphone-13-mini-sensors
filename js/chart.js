@@ -1,4 +1,4 @@
-import { h } from './ui.js';
+import { h, plot } from './ui.js';
 
 export const COLORS = ['#ff6b6b', '#51cf66', '#4dabf7', '#fcc419', '#cc5de8'];
 
@@ -15,7 +15,7 @@ export class LineChart {
     min,
     max,
     symmetric = false,
-    height = 110,
+    height = 60, // minimum height; the chart grows to fill spare space
     digits = 2,
   }) {
     Object.assign(this, { series, colors, length, min, max, symmetric, digits });
@@ -28,9 +28,10 @@ export class LineChart {
       return v;
     });
 
-    this.canvas = h('canvas', { class: 'chart', style: `height:${height}px` });
-    parent.append(h('div', { class: 'chart-wrap' },
-      title ? h('div', { class: 'chart-title' }, title) : null, legend, this.canvas));
+    this.canvas = h('canvas', { class: 'chart' });
+    parent.append(h('div', { class: 'chart-wrap grow' },
+      h('div', { class: 'chart-head' }, title ? h('div', { class: 'chart-title' }, title) : null, legend),
+      plot(this.canvas, height)));
 
     this.ctx = this.canvas.getContext('2d');
     this.data = series.map(() => new Float32Array(length).fill(NaN));

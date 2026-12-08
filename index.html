@@ -24,13 +24,11 @@
         <button id="wake" class="btn" hidden title="Keep the screen from locking">Awake: off</button>
       </div>
     </div>
-    <p id="status" class="status">Tap <b>Enable all</b>. iOS asks for Motion &amp; Orientation, Location, Microphone and Camera access in turn, or you can enable each card on its own.</p>
+    <p id="status" class="status">Tap <b>Enable all</b> to grant Motion, Location, Microphone and Camera access. Every sensor keeps sampling whichever tab you're on.</p>
   </header>
 
-  <main id="cards"></main>
+  <nav id="tabs" class="tabs" role="tablist"></nav>
 
-  <footer class="foot">
-    Everything runs in your browser. Nothing is uploaded; recordings are saved only to your device.
-  </footer>
+  <main id="cards"></main>
 </body>
 </html>
