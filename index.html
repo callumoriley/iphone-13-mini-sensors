@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sensors">
+  <meta name="format-detection" content="telephone=no">
+  <title>iPhone Sensors</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <h1>Sensors</h1>
+      <div class="actions">
+        <button id="enable-all" class="btn primary">Enable all</button>
+        <button id="record" class="btn">● Record</button>
+        <button id="save" class="btn" hidden>Save</button>
+        <button id="wake" class="btn" hidden title="Keep the screen from locking">Awake: off</button>
+      </div>
+    </div>
+    <p id="status" class="status">Tap <b>Enable all</b>. iOS asks for Motion &amp; Orientation, Location, Microphone and Camera access in turn, or you can enable each card on its own.</p>
+  </header>
+
+  <main id="cards"></main>
+
+  <footer class="foot">
+    Everything runs in your browser. Nothing is uploaded; recordings are saved only to your device.
+  </footer>
+</body>
+</html>
